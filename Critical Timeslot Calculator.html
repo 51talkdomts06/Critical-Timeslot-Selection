@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeslot Selector & Counter</title>
+    <style>
+        /* --- CSS for Styling --- */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4ffec; /* Light background */
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px 4px;
+            text-align: center;
+            font-size: 14px;
+        }
+        th {
+            background-color: #eef;
+            color: #333;
+        }
+        /* Style for the timeslot cells */
+        .timeslot {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        /* Timeslots that are "critical" (shaded blue/grey) */
+        .critical {
+            background-color: #b0c4de; /* Light steel blue (Critical) */
+        }
+        /* Timeslots that are "regular" (unshaded white) */
+        .regular {
+            background-color: #fff;
+        }
+        /* Style for a selected timeslot (applied when clicked) */
+        .selected {
+            background-color: #2ecc71 !important; /* Green for selection */
+            color: white;
+            font-weight: bold;
+        }
+        /* Info Panel Styling */
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 20px;
+            padding: 10px;
+            border-bottom: 2px solid #ccc;
+        }
+        .legend p {
+            margin: 5px 0;
+            display: flex;
+            align-items: center;
+        }
+        .color-box {
+            width: 15px;
+            height: 15px;
+            margin-right: 8px;
+            border: 1px solid #333;
+        }
+        .counter-box {
+            background-color: #ecf0f1;
+            padding: 10px 20px;
+            border-radius: 4px;
+            min-width: 250px;
+            text-align: right;
+        }
+        .counter-box p {
+            margin: 5px 0;
+            font-size: 1.1em;
+        }
+        .counter-box span {
+            font-weight: bold;
+            color: #c0392b; /* Red for counts */
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Timeslot Selection Timetable 🗓️</h1>
+
+    <div class="info-panel">
+        <div class="legend">
+            <h2>Key</h2>
+            <p><span class="color-box" style="background-color: #b0c4de;"></span> **Critical** Timeslot (Pre-defined highlight)</p>
+            <p><span class="color-box" style="background-color: #fff; border: 1px solid #ccc;"></span> **Regular** Timeslot (Unshaded/Free)</p>
+            <p><span class="color-box" style="background-color: #2ecc71;"></span> **Selected** Timeslot (Your choice)</p>
+        </div>
+        <div class="counter-box">
+            <h2>Your Selection Count</h2>
+            <p>Critical Slots: <span id="criticalCount">0</span></p>
+            <p>Regular Slots: <span id="regularCount">0</span></p>
+            <p>Total Selected: <span id="totalCount">0</span></p>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Time Slot (30-min)</th>
+                <th>Mon</th>
+                <th>Tue</th>
+                <th>Wed</th>
+                <th>Thu</th>
+                <th>Fri</th>
+                <th>Sat</th>
+                <th>Sun</th>
+            </tr>
+        </thead>
+        <tbody id="timetableBody">
+            </tbody>
+    </table>
+</div>
+
+<script>
+    /* --- JavaScript for Interactivity and Counting --- */
+
+    // Structure of the timetable:
+    // 1: Critical Timeslot (highlighted, selectable, counts towards 'Critical')
+    // 0: Regular Timeslot (unhighlighted, selectable, counts towards 'Regular')
+    // -1: Blank/Unused Slot (unhighlighted, non-selectable)
+    const scheduleData = [
+        // Time  Mon Tue Wed Thu Fri Sat Sun
+        ['10:00', -1, -1, -1, -1, -1, 1, 1],
+        ['10:30', -1, -1, -1, -1, -1, 1, 1],
+        ['11:00', -1, -1, -1, -1, -1, 1, 1],
+        ['11:30', -1, -1, -1, -1, -1, 1, 1],
+        ['12:00', -1, -1, -1, -1, -1, 0, 0], // Regular slots based on the unshaded look
+        ['12:30', -1, -1, -1, -1, -1, 0, 0], // Regular slots based on the unshaded look
+        ['13:00', -1, -1, -1, -1, -1, 1, 1],
+        ['13:30', -1, -1, -1, -1, -1, 1, 1],
+        ['14:00', -1, -1, -1, -1, -1, 1, 1],
+        ['14:30', -1, -1, -1, -1, -1, 1, 1],
+        ['15:00', -1, -1, -1, -1, -1, 1, 1],
+        ['15:30', -1, -1, -1, -1, -1, 1, 1],
+        ['16:00', -1, -1, -1, -1, -1, 1, 1],
+        ['16:30', -1, -1, -1, -1, -1, 1, 1],
+        ['17:00', -1, -1, -1, -1, -1, 1, 1],
+        ['17:30', -1, -1, -1, -1, -1, 1, 1],
+        ['18:00', 1, 1, 1, 1, 1, 1, 1],
+        ['18:30', 1, 1, 1, 1, 1, 1, 1],
+        ['19:00', 1, 1, 1, 1, 1, 1, 1],
+        ['19:30', 1, 1, 1, 1, 1, 1, 1],
+        ['20:00', 1, 1, 1, 1, 1, 1, 1],
+        ['20:30', 1, 1, 1, 1, 1, 1, 1],
+        ['21:00', 1, 1, 1, 1, 1, 1, 1],
+        ['21:30', 1, 1, 1, 1, 1, 1, 1],
+    ];
+
+    const tbody = document.getElementById('timetableBody');
+    const criticalCountSpan = document.getElementById('criticalCount');
+    const regularCountSpan = document.getElementById('regularCount');
+    const totalCountSpan = document.getElementById('totalCount');
+
+    // Counters
+    let selectedCritical = 0;
+    let selectedRegular = 0;
+
+    /**
+     * Updates the displayed counts in the counter box.
+     */
+    function updateCounts() {
+        criticalCountSpan.textContent = selectedCritical;
+        regularCountSpan.textContent = selectedRegular;
+        totalCountSpan.textContent = selectedCritical + selectedRegular;
+    }
+
+    /**
+     * Handles the click event on a timeslot cell (<td>).
+     */
+    function handleTimeslotClick(event) {
+        const cell = event.currentTarget;
+        const isCritical = cell.classList.contains('critical');
+
+        // Toggle the 'selected' class
+        const isSelected = cell.classList.toggle('selected');
+
+        // Update the counters
+        if (isSelected) {
+            // Just selected
+            if (isCritical) {
+                selectedCritical++;
+            } else {
+                selectedRegular++;
+            }
+        } else {
+            // Just deselected
+            if (isCritical) {
+                selectedCritical--;
+            } else {
+                selectedRegular--;
+            }
+        }
+
+        updateCounts();
+    }
+
+    /**
+     * Generates the HTML table body based on the scheduleData array.
+     */
+    function generateTable() {
+        scheduleData.forEach(rowData => {
+            const tr = document.createElement('tr');
+            // Create the Time Slot header cell (<th>)
+            tr.innerHTML = `<th>${rowData[0]}</th>`;
+
+            // Iterate over the days (Mon to Sun, indices 1 to 7)
+            for (let i = 1; i < rowData.length; i++) {
+                const status = rowData[i];
+                const td = document.createElement('td');
+                
+                // Only add the 'timeslot' class and click handler to selectable slots (1 or 0)
+                if (status === 1) {
+                    // Critical Timeslot
+                    td.classList.add('timeslot', 'critical');
+                    td.textContent = '1'; // Add the '1' indicator as seen in your image
+                    td.addEventListener('click', handleTimeslotClick);
+                } else if (status === 0) {
+                    // Regular Timeslot
+                    td.classList.add('timeslot', 'regular');
+                    td.addEventListener('click', handleTimeslotClick);
+                } else {
+                    // Unused Slot (-1)
+                    td.classList.add('regular'); // Keep it white/unshaded
+                }
+
+                tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Initialize the table and counters
+    generateTable();
+    updateCounts(); 
+</script>
+
+</body>
+</html>
